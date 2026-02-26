@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hudson County Real Estate Leads Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+        
+        .login-screen {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        }
+        
+        .login-box {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            padding: 40px;
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.1);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+        
+        .login-box h1 {
+            margin-bottom: 10px;
+            font-size: 24px;
+        }
+        
+        .login-box p {
+            color: #8892b0;
+            margin-bottom: 30px;
+        }
+        
+        .login-box input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            background: rgba(0,0,0,0.2);
+            color: #fff;
+            font-size: 16px;
+            margin-bottom: 16px;
+        }
+        
+        .login-box input:focus {
+            outline: none;
+            border-color: #64ffda;
+        }
+        
+        .login-box button {
+            width: 100%;
+            padding: 12px;
+            background: #64ffda;
+            color: #1a1a2e;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .login-box button:hover {
+            background: #4fd1c5;
+            transform: translateY(-2px);
+        }
+        
+        .error-message {
+            color: #ff6b6b;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+        
+        .dashboard {
+            display: none;
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            background: linear-gradient(135deg, #64ffda 0%, #4fd1c5 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 12px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: #64ffda;
+            color: #1a1a2e;
+        }
+        
+        .btn-primary:hover {
+            background: #4fd1c5;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.2);
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .stat-card h3 {
+            font-size: 14px;
+            color: #8892b0;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .stat-card .number {
+            font-size: 36px;
+            font-weight: 700;
+            color: #64ffda;
+        }
+        
+        .stat-card.new .number { color: #64ffda; }
+        .stat-card.priority .number { color: #ff6b6b; }
+        .stat-card.contacted .number { color: #4ecdc4; }
+        
+        .filters {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .filter-btn {
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            color: #8892b0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+        
+        .filter-btn:hover,
+        .filter-btn.active {
+            background: #64ffda;
+            color: #1a1a2e;
+            border-color: #64ffda;
+        }
+        
+        .search-box {
+            margin-bottom: 20px;
+        }
+        
+        .search-box input {
+            width: 100%;
+            max-width: 400px;
+            padding: 12px 16px;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            background: rgba(0,0,0,0.2);
+            color: #fff;
+            font-size: 14px;
+        }
+        
+        .search-box input:focus {
+            outline: none;
+            border-color: #64ffda;
+        }
+        
+        .leads-table-container {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+            overflow: hidden;
+        }
+        
+        .leads-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .leads-table th {
+            background: rgba(0,0,0,0.2);
+            padding: 16px;
+            text-align: left;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #8892b0;
+            font-weight: 600;
+        }
+        
+        .leads-table td {
+            padding: 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 14px;
+        }
+        
+        .leads-table tr:hover {
+            background: rgba(255,255,255,0.03);
+        }
+        
+        .leads-table tr.new {
+            border-left: 3px solid #64ffda;
+        }
+        
+        .leads-table tr.contacted {
+            border-left: 3px solid #4ecdc4;
+            opacity: 0.7;
+        }
+        
+        .score-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            font-weight: 700;
+            font-size: 12px;
+        }
+        
+        .score-high {
+            background: #ff6b6b;
+            color: #fff;
+        }
+        
+        .score-medium {
+            background: #ffd93d;
+            color: #1a1a2e;
+        }
+        
+        .score-low {
+            background: #6c757d;
+            color: #fff;
+        }
+        
+        .platform-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: rgba(100,255,218,0.1);
+            color: #64ffda;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .status-new {
+            background: rgba(100,255,218,0.1);
+            color: #64ffda;
+        }
+        
+        .status-contacted {
+            background: rgba(78,205,196,0.1);
+            color: #4ecdc4;
+        }
+        
+        .status-working {
+            background: rgba(255,217,61,0.1);
+            color: #ffd93d;
+        }
+        
+        .status-closed {
+            background: rgba(108,117,125,0.1);
+            color: #6c757d;
+        }
+        
+        .action-btns {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .action-btn {
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+        
+        .action-btn.view {
+            background: rgba(100,255,218,0.1);
+            color: #64ffda;
+        }
+        
+        .action-btn.view:hover {
+            background: #64ffda;
+            color: #1a1a2e;
+        }
+        
+        .action-btn.edit {
+            background: rgba(255,217,61,0.1);
+            color: #ffd93d;
+        }
+        
+        .action-btn.edit:hover {
+            background: #ffd93d;
+            color: #1a1a2e;
+        }
+        
+        .last-updated {
+            text-align: center;
+            padding: 20px;
+            color: #8892b0;
+            font-size: 14px;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: #1a1a2e;
+            padding: 30px;
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.1);
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .modal-header h2 {
+            font-size: 20px;
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            color: #8892b0;
+            font-size: 24px;
+            cursor: pointer;
+        }
+        
+        .form-group {
+            margin-bottom: 16px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #8892b0;
+            font-size: 14px;
+        }
+        
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            background: rgba(0,0,0,0.2);
+            color: #fff;
+            font-size: 14px;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #64ffda;
+        }
+        
+        .form-group textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+        
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 16px;
+                text-align: center;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .leads-table-container {
+                overflow-x: auto;
+            }
+            
+            .leads-table {
+                min-width: 800px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div class="login-screen" id="loginScreen">
+        <div class="login-box">
+            <h1>🏠 Hudson County Leads</h1>
+            <p>Real Estate Lead Intelligence Dashboard</p>
+            <input type="password" id="passwordInput" placeholder="Enter password">
+            <button onclick="login()">Access Dashboard</button>
+            <div class="error-message" id="loginError"></div>
+        </div>
+    </div>
+
+    <!-- Dashboard -->
+    <div class="dashboard" id="dashboard">
+        <div class="header">
+            <div>
+                <h1>🏠 Hudson County Leads</h1>
+                <p style="color: #8892b0; margin-top: 5px;">Real Estate Lead Intelligence Dashboard</p>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-secondary" onclick="refreshData()">
+                    🔄 Refresh
+                </button>
+                <button class="btn btn-primary" onclick="exportData()">
+                    📥 Export CSV
+                </button>
+                <button class="btn btn-secondary" onclick="logout()">
+                    🚪 Logout
+                </button>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card new">
+                <h3>Total Leads</h3>
+                <div class="number" id="totalLeads">0</div>
+            </div>
+            <div class="stat-card priority">
+                <h3>High Priority</h3>
+                <div class="number" id="highPriority">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>New Leads</h3>
+                <div class="number" id="newLeads">0</div>
+            </div>
+            <div class="stat-card contacted">
+                <h3>Contacted</h3>
+                <div class="number" id="contactedLeads">0</div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="filters">
+            <button class="filter-btn active" onclick="filterLeads('all')">All Leads</button>
+            <button class="filter-btn" onclick="filterLeads('new')">New</button>
+            <button class="filter-btn" onclick="filterLeads('contacted')">Contacted</button>
+            <button class="filter-btn" onclick="filterLeads('working')">Working</button>
+            <button class="filter-btn" onclick="filterLeads('high')">High Priority</button>
+        </div>
+
+        <!-- Search -->
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="🔍 Search by address, city, or platform..." onkeyup="searchLeads()">
+        </div>
+
+        <!-- Leads Table -->
+        <div class="leads-table-container">
+            <table class="leads-table">
+                <thead>
+                    <tr>
+                        <th>Score</th>
+                        <th>Address</th>
+                        <th>City</th>
+                        <th>Type</th>
+                        <th>Platform</th>
+                        <th>Price</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="leadsTableBody">
+                    <!-- Leads will be inserted here -->
+                </tbody>
+            </table>
+        </div>
+
+        <div class="last-updated">
+            Last updated: <span id="lastUpdated">Never</span>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div class="modal" id="editModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Edit Lead</h2>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <form id="editForm">
+                <input type="hidden" id="editId">
+                <div class="form-group">
+                    <label>Owner Name</label>
+                    <input type="text" id="editOwnerName" placeholder="Enter owner name">
+                </div>
+                <div class="form-group">
+                    <label>Phone</label>
+                    <input type="text" id="editPhone" placeholder="Enter phone number">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="editEmail" placeholder="Enter email">
+                </div>
+                <div class="form-group">
+                    <label>Price</label>
+                    <input type="text" id="editPrice" placeholder="Enter price">
+                </div>
+                <div class="form-group">
+                    <label>Status</label>
+                    <select id="editStatus">
+                        <option value="new">New</option>
+                        <option value="contacted">Contacted</option>
+                        <option value="working">Working</option>
+                        <option value="closed">Closed</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Notes</label>
+                    <textarea id="editNotes" placeholder="Enter notes..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const CORRECT_PASSWORD = 'maximusefficiency123';
+        let leadsData = [];
+        let currentFilter = 'all';
+
+        // Check if already logged in
+        if (localStorage.getItem('hudsonLeadsAuth') === 'true') {
+            showDashboard();
+            loadData();
+        }
+
+        function login() {
+            const password = document.getElementById('passwordInput').value;
+            if (password === CORRECT_PASSWORD) {
+                localStorage.setItem('hudsonLeadsAuth', 'true');
+                showDashboard();
+                loadData();
+            } else {
+                document.getElementById('loginError').textContent = 'Incorrect password';
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('hudsonLeadsAuth');
+            location.reload();
+        }
+
+        function showDashboard() {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('dashboard').style.display = 'block';
+        }
+
+        // Allow Enter key to login
+        document.getElementById('passwordInput')?.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') login();
+        });
+
+        async function loadData() {
+            try {
+                const response = await fetch('hudson_leads_api.json');
+                const data = await response.json();
+                leadsData = data.leads;
+                
+                // Update stats
+                document.getElementById('totalLeads').textContent = data.metadata.total_leads;
+                document.getElementById('highPriority').textContent = data.metadata.high_priority;
+                document.getElementById('newLeads').textContent = data.metadata.new_leads;
+                document.getElementById('contactedLeads').textContent = 
+                    leadsData.filter(l => l.status === 'contacted').length;
+                document.getElementById('lastUpdated').textContent = 
+                    new Date(data.metadata.last_updated).toLocaleString();
+                
+                renderLeads();
+            } catch (error) {
+                console.error('Error loading data:', error);
+                // Load sample data if file not found
+                loadSampleData();
+            }
+        }
+
+        function loadSampleData() {
+            leadsData = [
+                {
+                    id: '1',
+                    platform: 'ByOwner.com',
+                    address: '16 Troy Street',
+                    city: 'Jersey City',
+                    state: 'NJ',
+                    zip: '07307',
+                    property_type: 'Condo',
+                    price: 'Contact for price',
+                    score: 4,
+                    status: 'new',
+                    link: 'https://www.byowner.com/condo/jersey-city/16-troy-street-nj-07307-2611291r',
+                    notes: 'FSBO listing'
+                },
+                {
+                    id: '2',
+                    platform: 'ByOwner.com',
+                    address: '1500 Hudson St',
+                    city: 'Hoboken',
+                    state: 'NJ',
+                    zip: '07030',
+                    property_type: 'Condo',
+                    price: 'Contact for price',
+                    score: 4,
+                    status: 'new',
+                    link: 'https://www.byowner.com/condo/hoboken/1500-hudson-st-nj-07030-260003243',
+                    notes: 'FSBO listing'
+                }
+            ];
+            
+            document.getElementById('totalLeads').textContent = leadsData.length;
+            document.getElementById('highPriority').textContent = leadsData.length;
+            document.getElementById('newLeads').textContent = leadsData.length;
+            renderLeads();
+        }
+
+        function renderLeads() {
+            const tbody = document.getElementById('leadsTableBody');
+            tbody.innerHTML = '';
+            
+            let filtered = leadsData;
+            
+            // Apply filter
+            if (currentFilter === 'new') {
+                filtered = leadsData.filter(l => l.status === 'new');
+            } else if (currentFilter === 'contacted') {
+                filtered = leadsData.filter(l => l.status === 'contacted');
+            } else if (currentFilter === 'working') {
+                filtered = leadsData.filter(l => l.status === 'working');
+            } else if (currentFilter === 'high') {
+                filtered = leadsData.filter(l => l.score >= 4);
+            }
+            
+            // Apply search
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            if (searchTerm) {
+                filtered = filtered.filter(l => 
+                    l.address.toLowerCase().includes(searchTerm) ||
+                    l.city.toLowerCase().includes(searchTerm) ||
+                    l.platform.toLowerCase().includes(searchTerm)
+                );
+            }
+            
+            filtered.forEach(lead => {
+                const row = document.createElement('tr');
+                row.className = lead.status;
+                
+                const scoreClass = lead.score >= 4 ? 'score-high' : lead.score >= 3 ? 'score-medium' : 'score-low';
+                const statusClass = `status-${lead.status}`;
+                
+                row.innerHTML = `
+                    <td><span class="score-badge ${scoreClass}">${lead.score}</span></td>
+                    <td><strong>${lead.address}</strong></td>
+                    <td>${lead.city}</td>
+                    <td>${lead.property_type || '-'}</td>
+                    <td><span class="platform-badge">${lead.platform}</span></td>
+                    <td>${lead.price || 'Contact for price'}</td>
+                    <td><span class="status-badge ${statusClass}">${lead.status}</span></td>
+                    <td>
+                        <div class="action-btns">
+                            <button class="action-btn view" onclick="window.open('${lead.link}', '_blank')">View</button>
+                            <button class="action-btn edit" onclick="openEdit('${lead.id}')">Edit</button>
+                        </div>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+        }
+
+        function filterLeads(filter) {
+            currentFilter = filter;
+            
+            // Update active button
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            renderLeads();
+        }
+
+        function searchLeads() {
+            renderLeads();
+        }
+
+        function refreshData() {
+            loadData();
+        }
+
+        function exportData() {
+            const csv = [
+                ['Address', 'City', 'State', 'Zip', 'Platform', 'Price', 'Owner', 'Phone', 'Email', 'Status', 'Link'],
+                ...leadsData.map(l => [
+                    l.address, l.city, l.state, l.zip, l.platform, 
+                    l.price, l.owner_name, l.phone, l.email, l.status, l.link
+                ])
+            ].map(row => row.map(field => `"${field || ''}"`).join(',')).join('\n');
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `hudson-leads-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+        }
+
+        function openEdit(id) {
+            const lead = leadsData.find(l => l.id === id);
+            if (!lead) return;
+            
+            document.getElementById('editId').value = id;
+            document.getElementById('editOwnerName').value = lead.owner_name || '';
+            document.getElementById('editPhone').value = lead.phone || '';
+            document.getElementById('editEmail').value = lead.email || '';
+            document.getElementById('editPrice').value = lead.price || '';
+            document.getElementById('editStatus').value = lead.status || 'new';
+            document.getElementById('editNotes').value = lead.notes || '';
+            
+            document.getElementById('editModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('editModal').classList.remove('active');
+        }
+
+        document.getElementById('editForm')?.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const id = document.getElementById('editId').value;
+            const lead = leadsData.find(l => l.id === id);
+            if (lead) {
+                lead.owner_name = document.getElementById('editOwnerName').value;
+                lead.phone = document.getElementById('editPhone').value;
+                lead.email = document.getElementById('editEmail').value;
+                lead.price = document.getElementById('editPrice').value;
+                lead.status = document.getElementById('editStatus').value;
+                lead.notes = document.getElementById('editNotes').value;
+                
+                // In a real app, you'd save to backend here
+                localStorage.setItem('hudsonLeadsData', JSON.stringify(leadsData));
+                
+                renderLeads();
+                closeModal();
+            }
+        });
+
+        // Close modal on outside click
+        document.getElementById('editModal')?.addEventListener('click', function(e) {
+            if (e.target === this) closeModal();
+        });
+
+        // Load saved data from localStorage if exists
+        const saved = localStorage.getItem('hudsonLeadsData');
+        if (saved) {
+            try {
+                const savedData = JSON.parse(saved);
+                // Merge with loaded data
+                savedData.forEach(savedLead => {
+                    const existing = leadsData.find(l => l.id === savedLead.id);
+                    if (existing) {
+                        Object.assign(existing, savedLead);
+                    }
+                });
+            } catch (e) {}
+        }
+    </script>
+</body>
+</html>
